@@ -353,7 +353,7 @@ export const tr = {
   "lib.equipment": "Ekipman",
   "lib.equipmentPh": "Dambıl",
   "lib.steps": "Nasıl yapılır (her satır bir adım)",
-  "lib.video": "Video (MP4/MOV, en fazla {mb} MB, sessiz ve döngüde oynatılır)",
+  "lib.video": "Video (MP4/MOV, en fazla {mb} MB, sesli ve döngüde oynatılır)",
   "lib.videoExists": "Kayıtlı bir video var; yenisini seçersen değişir.",
   "lib.uploading": "Video yükleniyor…",
   "m.tab.home": "Koçluklarım",

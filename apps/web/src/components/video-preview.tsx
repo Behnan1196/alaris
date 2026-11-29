@@ -21,7 +21,7 @@ export function VideoPreview({ url }: { url: string | null | undefined }) {
       />
     );
   }
-  if (v.kind === "file") return <video className={box} src={v.src} autoPlay muted loop playsInline />;
+  if (v.kind === "file") return <video className={box} src={v.src} controls loop playsInline />;
   // HLS: Safari dışındaki tarayıcılar doğrudan oynatamaz; uygulamada oynar.
   return <p className="text-xs text-muted">{t("video.streamOk")}</p>;
 }

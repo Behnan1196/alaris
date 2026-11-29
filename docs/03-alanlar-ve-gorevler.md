@@ -22,7 +22,7 @@ Görev, koçun programda belirli bir güne koyduğu iş. Her görevin bir **alan
 ### Antrenman (`workout`) [MVP]
 - Koç girer: ad, tahmini süre, yoğunluk (Hafif/Orta/Yüksek), hareket listesi. Her hareket: kütüphaneden hareket, set sayısı, tekrar (veya süre), hedef kilo, dinlenme süresi (sn), not.
 - Seçenekler: her sette kilo ve tekrar girişi iste; dinlenme sayacı otomatik başlasın; sonunda zorluk puanı iste.
-- Danışan ekranı: antrenman özeti (hareket, set, süre, ekipman, koçun notu) → hareket hareket ilerleme. Hareket ekranında koçun videosu (döngüde, sessiz, açı seçimi ve yavaş çekim), çalışan kaslar, set tablosu (Set / Hedef / Önceki / Yap), set işaretlenince dinlenme sayacı (+15 sn, Atla), "Nasıl yapılır" adımları, koçun notu.
+- Danışan ekranı: antrenman özeti (hareket, set, süre, ekipman, koçun notu) → hareket hareket ilerleme. Hareket ekranında koçun videosu (döngüde, sesli, oynat düğmesiyle; açı seçimi ve yavaş çekim), çalışan kaslar, set tablosu (Set / Hedef / Önceki / Yap), set işaretlenince dinlenme sayacı (+15 sn, Atla), "Nasıl yapılır" adımları, koçun notu.
 
 ### Beslenme planı / Öğün (`meal`) [MVP]
 - Koç girer: plan adı, günlük kalori hedefi, protein / karbonhidrat / yağ (g), öğünler (saat, ad, içerik ve porsiyonlar, kcal).

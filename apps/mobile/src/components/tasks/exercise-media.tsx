@@ -22,16 +22,14 @@ type Info = {
 };
 
 function LoopingVideo({ url }: { url: string }) {
-  // Koçun videosu: döngüde ve sessiz oynar.
+  // Koçun videosu: sesli ve döngülü; danışan oynat düğmesiyle başlatır.
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
-    p.muted = true;
-    p.play();
   });
-  return <VideoView player={player} style={styles.video} contentFit="cover" nativeControls={false} />;
+  return <VideoView player={player} style={styles.video} contentFit="contain" nativeControls />;
 }
 
-/** YouTube / Vimeo gömülü oynatıcı (sessiz, döngülü, satır içi). */
+/** YouTube / Vimeo gömülü oynatıcı (sesli, döngülü, satır içi). */
 function EmbeddedVideo({ embedUrl }: { embedUrl: string }) {
   // YouTube, gömülü oynatıcıda bir https kaynak (Referer) bekliyor; bu yüzden iframe bir HTML içinde yüklenir.
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#000;height:100%}iframe{border:0;width:100%;height:100%}</style></head><body><iframe src="${embedUrl}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></body></html>`;

@@ -351,7 +351,7 @@ export const en: Record<keyof typeof tr, string> = {
   "lib.equipment": "Equipment",
   "lib.equipmentPh": "Dumbbell",
   "lib.steps": "How to (one step per line)",
-  "lib.video": "Video (MP4/MOV, up to {mb} MB, plays muted on loop)",
+  "lib.video": "Video (MP4/MOV, up to {mb} MB, plays on loop with sound)",
   "lib.videoExists": "A video is saved; choosing a new one replaces it.",
   "lib.uploading": "Uploading video…",
   "m.tab.home": "My coaching",

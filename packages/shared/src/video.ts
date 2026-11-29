@@ -26,8 +26,8 @@ export function parseVideoUrl(raw: string | null | undefined): VideoSource | nul
     yt = u.pathname.slice(1, 12) || null;
   }
   if (yt && /^[\w-]{11}$/.test(yt)) {
-    // Sessiz, döngülü, satır içi oynatma; kontrol düğmeleri ve ilgili videolar en aza indirilir.
-    const params = `autoplay=1&mute=1&loop=1&playlist=${yt}&playsinline=1&controls=0&rel=0&modestbranding=1`;
+    // Sesli; danışan oynat düğmesine basınca başlar (tarayıcılar sesli otomatik oynatmayı engeller). Döngülü, satır içi.
+    const params = `loop=1&playlist=${yt}&playsinline=1&controls=1&rel=0&modestbranding=1`;
     return {
       kind: "youtube",
       id: yt,
@@ -39,7 +39,7 @@ export function parseVideoUrl(raw: string | null | undefined): VideoSource | nul
   // Vimeo
   if (host === "vimeo.com" || host === "player.vimeo.com") {
     const id = u.pathname.match(/(\d{6,})/)?.[1];
-    if (id) return { kind: "vimeo", id, embedUrl: `https://player.vimeo.com/video/${id}?background=1&autoplay=1&loop=1&muted=1` };
+    if (id) return { kind: "vimeo", id, embedUrl: `https://player.vimeo.com/video/${id}?loop=1&playsinline=1` };
   }
 
   // Cloudflare Stream: .../<uid>/iframe, .../<uid>/watch, videodelivery.net/<uid> -> HLS bildirimi
