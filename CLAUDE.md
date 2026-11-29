@@ -90,4 +90,5 @@ Kök klasörde çalıştırılır (Node 20+, npm).
 | `npx supabase ...` | Supabase CLI (yerel geliştirme Docker ister) |
 | `cd apps/mobile && npx eas-cli@latest build --profile development --platform ios` | iPhone geliştirme derlemesi (EAS projesi @behnan/alaris) |
 | `cd apps/mobile && npx eas-cli@latest build --profile production --platform ios --auto-submit` | TestFlight için production derlemesi ve yükleme (Supabase değişkenleri EAS `production` ortamında) |
+| `npm run update:mobile -- --message "…"` | Yalnız JavaScript değişikliklerini TestFlight/App Store kullanıcılarına uzaktan gönderir (EAS Update, production kanalı). Yerel (native) değişiklikte runtime parmak izi değişir; o zaman yeni derleme gerekir |
 | `cd apps/mobile && npx expo install <paket>` | Mobil pakete SDK uyumlu bağımlılık ekler |

@@ -38,3 +38,10 @@ Not: Production derlemesi JavaScript'i içinde taşır, bilgisayardaki dev serve
 - KVKK aydınlatma metni ve gizlilik politikası taslak; hukuki gözden geçirme ve herkese açık bir adres (App Store için gerekli).
 - Supabase projesi `eu-west-1` (İrlanda), Vercel fonksiyonları `dub1`; KVKK yurt dışı aktarım değerlendirmesi (açık soru 1).
 - Ödeme / koç aboneliği (8. adım) henüz yok.
+
+## Uzaktan güncelleme (EAS Update) [29 Kasım 2026]
+
+- `expo-updates` kurulu; runtimeVersion politikası `fingerprint` (yerel bağımlılıklar değişirse runtime değişir, eski derlemelere uyumsuz güncelleme gitmez).
+- Kanallar: development, preview, production (eas.json). TestFlight derlemeleri production kanalını dinler.
+- Yalnız JS değişikliği: `npm run update:mobile -- --message "açıklama"`. Uygulama açılışta yeniyi indirir, bir sonraki açılışta uygular.
+- Yeni native paket, izin, app.json eklentisi değişikliği: yeni production derlemesi (`eas build --profile production --platform ios --auto-submit`).

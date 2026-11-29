@@ -65,6 +65,12 @@
         "projectId": "36d502bd-2620-47e1-b9b3-7ee5b3cfc06e"
       }
     },
-    "owner": "behnan"
+    "owner": "behnan",
+    "updates": {
+      "url": "https://u.expo.dev/36d502bd-2620-47e1-b9b3-7ee5b3cfc06e"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    }
   }
 }
