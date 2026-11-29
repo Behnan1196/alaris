@@ -1,5 +1,6 @@
 import {
   DOMAINS,
+  programOn,
   activeWeeks,
   localDate,
   programDay,
@@ -38,17 +39,17 @@ function weekDays(now = new Date()) {
 async function plannedThisWeek(coachingId: string, domain: string, type: string) {
   const { data } = await supabase
     .from('programs')
-    .select('start_date, weeks, repeat, program_tasks(week_no, day_of_week, task_type_key)')
+    .select('start_date, status, domain_key, weeks, repeat, program_tasks(week_no, day_of_week, task_type_key)')
     .eq('coaching_id', coachingId)
     .eq('domain_key', domain)
-    .eq('status', 'active')
-    .maybeSingle();
-  if (!data?.start_date) return 0;
-  const total = activeWeeks(data.repeat as ProgramRepeat, data.weeks);
+    .eq('status', 'active');
+  const programs = data ?? [];
   return weekDays().reduce((n, d, i) => {
-    if (!programDay(data.start_date!, total, d)) return n;
-    const pos = programDay(data.start_date!, total, d)!;
-    return n + tasksForDay(data.program_tasks, pos.week, i + 1).filter((t) => t.task_type_key === type).length;
+    const p = programOn(programs, domain, d);
+    if (!p?.start_date) return n;
+    const pos = programDay(p.start_date, activeWeeks(p.repeat as ProgramRepeat, p.weeks), d);
+    if (!pos) return n;
+    return n + tasksForDay(p.program_tasks, pos.week, i + 1).filter((t) => t.task_type_key === type).length;
   }, 0);
 }
 

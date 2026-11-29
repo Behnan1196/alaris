@@ -1,4 +1,4 @@
-import { DOMAINS, type DomainKey } from "@alaris/shared";
+import { DOMAINS, currentOrNextProgram, type DomainKey } from "@alaris/shared";
 import { getT } from "@/lib/i18n";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,7 +12,7 @@ async function Content() {
   const { t } = await getT();
   const { data: coachings } = await supabase
     .from("coachings")
-    .select("id, client:profiles!coachings_client_id_fkey(full_name), coaching_domains(domain_key), programs(name, status, domain_key, updated_at)")
+    .select("id, client:profiles!coachings_client_id_fkey(full_name), coaching_domains(domain_key), programs(name, status, domain_key, start_date, updated_at)")
     .eq("coach_id", userId)
     .neq("status", "ended")
     .order("started_at", { ascending: false });
@@ -37,7 +37,7 @@ async function Content() {
                   {c.coaching_domains.map(({ domain_key }) => {
                     const d = DOMAINS[domain_key as DomainKey];
                     const p =
-                      c.programs.find((x) => x.domain_key === domain_key && x.status === "active") ??
+                      currentOrNextProgram(c.programs, domain_key) ??
                       c.programs.find((x) => x.domain_key === domain_key && x.status === "draft");
                     return (
                       <Link

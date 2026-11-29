@@ -242,7 +242,9 @@ export function Builder({
 
   const status = isTemplate
     ? t("tpl.builderHint")
-    : program.status === "active"
+    : program.status === "active" && program.start_date && program.start_date > today()
+      ? t("b.status.planned", { date: program.start_date, repeat: t(`repeat.${program.repeat}`) })
+      : program.status === "active"
       ? t("b.status.active", { date: program.start_date ?? "", repeat: t(`repeat.${program.repeat}`) })
       : t("b.status.draft");
 
@@ -867,7 +869,7 @@ function SendPanel({
       >
         {pending ? t("b.sending") : t("b.sendShort")}
       </button>
-      <p className="w-full text-xs text-muted">{t("b.sendNotify")}</p>
+      <p className="w-full text-xs text-muted">{t("b.sendSequence")} {t("b.sendNotify")}</p>
     </div>
   );
 }

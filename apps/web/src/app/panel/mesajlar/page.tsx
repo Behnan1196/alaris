@@ -1,4 +1,4 @@
-import { DOMAINS, intlLocale, type DomainKey } from "@alaris/shared";
+import { DOMAINS, currentOrNextProgram, intlLocale, type DomainKey } from "@alaris/shared";
 import { getT } from "@/lib/i18n";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -35,7 +35,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/panel/mesaj
           .limit(200),
         supabase
           .from("coachings")
-          .select("id, coaching_domains(domain_key), programs(name, status, domain_key)")
+          .select("id, coaching_domains(domain_key), programs(name, status, domain_key, start_date)")
           .eq("coach_id", userId)
           .eq("client_id", selected.clientId)
           .neq("status", "ended")
@@ -117,7 +117,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/panel/mesaj
                 </dl>
                 <ul className="mt-4 flex flex-col gap-1.5 text-sm">
                   {coaching.coaching_domains.map(({ domain_key }) => {
-                    const p = coaching.programs.find((x) => x.domain_key === domain_key && x.status === "active");
+                    const p = currentOrNextProgram(coaching.programs, domain_key);
                     return (
                       <li key={domain_key} className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: DOMAINS[domain_key as DomainKey]?.color }} />

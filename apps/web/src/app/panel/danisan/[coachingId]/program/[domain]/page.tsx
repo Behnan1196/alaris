@@ -1,4 +1,4 @@
-import { DOMAINS, localizedName, type DomainKey } from "@alaris/shared";
+import { DOMAINS, localizedName, plannedPrograms, programOn, type DomainKey } from "@alaris/shared";
 import { getT } from "@/lib/i18n";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,10 +35,19 @@ async function Content({ params, searchParams }: { params: Props["params"]; sear
     .eq("domain_key", domain)
     .in("status", ["active", "draft"])
     .order("updated_at", { ascending: false });
-  // Seçim: ?p ile istenen; yoksa gönderilmemiş taslak (yeni program hazırlanıyor), yoksa aktif program.
-  const active = programs?.find((p) => p.status === "active");
-  const draftProgram = programs?.find((p) => p.status === "draft");
-  const program = programs?.find((p) => p.id === wanted) ?? draftProgram ?? active;
+  // Seçim: ?p ile istenen; yoksa gönderilmemiş taslak (yeni program hazırlanıyor), yoksa şu anki,
+  // yoksa sıradaki planlı program. Programlar arka arkaya planlanabilir.
+  const all = (programs ?? []).map((p) => ({ ...p, domain_key: domain }));
+  const active = programOn(all, domain);
+  const planned = plannedPrograms(all, domain);
+  const draftProgram = all.find((p) => p.status === "draft");
+  const program = all.find((p) => p.id === wanted) ?? draftProgram ?? active ?? planned[0];
+  const shortDate = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "short" });
+  const chips = [
+    ...(draftProgram ? [{ p: draftProgram, label: t("b.viewDraft") }] : []),
+    ...(active ? [{ p: active, label: t("b.viewActive") }] : []),
+    ...planned.map((p) => ({ p, label: t("b.viewPlanned", { date: shortDate.format(new Date(p.start_date + "T00:00:00")) }) })),
+  ];
 
   const [{ data: programTemplates }, { data: taskTemplates }] = await Promise.all([
     supabase
@@ -108,12 +117,9 @@ async function Content({ params, searchParams }: { params: Props["params"]; sear
   return (
     <div className="flex w-full flex-col gap-6 px-8 py-8">
       {header}
-      {active && draftProgram && (
+      {chips.length > 1 && (
         <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm">
-          {[
-            { p: draftProgram, label: t("b.viewDraft") },
-            { p: active, label: t("b.viewActive") },
-          ].map(({ p, label }) => (
+          {chips.map(({ p, label }) => (
             <Link
               key={p.id}
               href={`?p=${p.id}`}
@@ -122,7 +128,7 @@ async function Content({ params, searchParams }: { params: Props["params"]; sear
               {label}: {p.name}
             </Link>
           ))}
-          {program.id === draftProgram.id && <span className="text-muted">{t("b.draftReplaces", { name: active.name })}</span>}
+          {program.id === draftProgram?.id && <span className="text-muted">{t("b.draftSequence")}</span>}
         </div>
       )}
       <Builder

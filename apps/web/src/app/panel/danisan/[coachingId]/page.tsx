@@ -1,4 +1,4 @@
-import { DOMAINS, intlLocale, localDate, type DomainKey } from "@alaris/shared";
+import { DOMAINS, currentOrNextProgram, intlLocale, localDate, type DomainKey } from "@alaris/shared";
 import { getT } from "@/lib/i18n";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +10,7 @@ import { currentWeekDays, loadWeek, pct } from "@/lib/tracking";
 import { CommentForm } from "./comment-form";
 import { NoteForm } from "./note-form";
 import { Photos } from "./photos";
+import { ClientCalendar } from "./calendar";
 import { Progress, RecentLogs, ThisWeek } from "./sections";
 
 function lastSevenDays(dayLabel: Intl.DateTimeFormat) {
@@ -102,6 +103,7 @@ async function Content({
   const tabHref = (k: string) => `/panel/danisan/${coaching.id}${k === "genel" ? "" : `?tab=${k}`}`;
   const tabs: [string, string][] = [
     ["genel", t("web.tab.general")],
+    ["takvim", t("cal.tab")],
     ["ilerleme", t("web.progress.title")],
     ["aliskanliklar", t("web.tab.habits")],
     ["kayitlar", t("web.logs.title")],
@@ -242,6 +244,16 @@ async function Content({
             </Card>
           )}
           {tab === "kayitlar" && <RecentLogs logs={logs ?? []} />}
+          {tab === "takvim" && (
+            <ClientCalendar
+              supabase={supabase}
+              coachingId={coaching.id}
+              baseHref={`/panel/danisan/${coaching.id}?tab=takvim`}
+              month={typeof sp.ay === "string" ? sp.ay : undefined}
+              t={t}
+              intl={intl}
+            />
+          )}
         </div>
 
         <aside className="flex flex-col gap-6 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:self-start xl:overflow-y-auto">
@@ -252,7 +264,7 @@ async function Content({
                 const programs = coaching.programs
                   .filter((p) => p.domain_key === domain_key && p.status !== "archived")
                   .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-                const current = programs.find((p) => p.status === "active") ?? programs.find((p) => p.status === "draft");
+                const current = currentOrNextProgram(programs, domain_key) ?? programs.find((p) => p.status === "draft");
                 return (
                   <li key={domain_key}>
                     <Link href={`/panel/danisan/${coaching.id}/program/${domain_key}`} className="flex items-start gap-2 rounded-xl p-2 hover:bg-soft">

@@ -1,4 +1,4 @@
-import { activeWeeks, localDate, programDay, type MessageKey, type ProgramRepeat } from "@alaris/shared";
+import { activeWeeks, currentOrNextProgram, localDate, programDay, type MessageKey, type ProgramRepeat } from "@alaris/shared";
 import type { createClient } from "@/lib/supabase/server";
 import { currentWeekDays, loadWeek } from "@/lib/tracking";
 
@@ -107,7 +107,7 @@ export async function loadClientRows(supabase: Supabase, coachId: string): Promi
     let ending = false;
     let missingProgram = false;
     for (const domain of domains) {
-      const p = c.programs.find((x) => x.domain_key === domain && x.status === "active");
+      const p = currentOrNextProgram(c.programs, domain, now);
       if (!p || !p.start_date) {
         missingProgram = true;
         continue;

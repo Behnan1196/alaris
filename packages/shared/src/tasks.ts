@@ -263,3 +263,29 @@ export function tasksForDay<T extends { week_no: number; day_of_week: number }>(
   const w = ownWeek ? week : 1;
   return tasks.filter((t) => t.week_no === w && t.day_of_week === dayOfWeek);
 }
+
+type ProgramLike = { status: string; start_date: string | null; domain_key: string };
+
+/**
+ * Bir alanda verilen günde geçerli program: o güne kadar başlamış aktif programlardan en son başlayanı.
+ * Sonraki program başlayınca öncekinin yerini alır (programlar arka arkaya planlanabilir).
+ */
+export function programOn<T extends ProgramLike>(programs: T[], domain: string, d = new Date()): T | undefined {
+  const day = localDate(d);
+  return programs
+    .filter((p) => p.domain_key === domain && p.status === "active" && p.start_date && p.start_date <= day)
+    .sort((a, b) => (a.start_date! < b.start_date! ? 1 : -1))[0];
+}
+
+/** Verilen günden sonra başlayacak (planlanmış) programlar, başlangıca göre sıralı. */
+export function plannedPrograms<T extends ProgramLike>(programs: T[], domain: string, d = new Date()): T[] {
+  const day = localDate(d);
+  return programs
+    .filter((p) => p.domain_key === domain && p.status === "active" && p.start_date && p.start_date > day)
+    .sort((a, b) => (a.start_date! < b.start_date! ? -1 : 1));
+}
+
+/** Şu an geçerli program; yoksa sıradaki planlı program. */
+export function currentOrNextProgram<T extends ProgramLike>(programs: T[], domain: string, d = new Date()): T | undefined {
+  return programOn(programs, domain, d) ?? plannedPrograms(programs, domain, d)[0];
+}

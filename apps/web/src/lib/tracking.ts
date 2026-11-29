@@ -1,5 +1,6 @@
 import {
   activeWeeks,
+  programOn,
   habitDueOn,
   localDate,
   programDay,
@@ -61,7 +62,7 @@ export async function loadWeek(supabase: Supabase, coachingIds: string[], now = 
   const [programs, instances, habits] = await Promise.all([
     supabase
       .from("programs")
-      .select("id, coaching_id, domain_key, start_date, weeks, repeat, program_tasks(id, week_no, day_of_week, title, task_type_key)")
+      .select("id, coaching_id, domain_key, status, start_date, weeks, repeat, program_tasks(id, week_no, day_of_week, title, task_type_key)")
       .in("coaching_id", coachingIds)
       .eq("status", "active"),
     supabase
@@ -82,11 +83,19 @@ export async function loadWeek(supabase: Supabase, coachingIds: string[], now = 
     (instances.data ?? []).map((i) => [`${i.program_task_id}:${i.date}`, i.status as string]),
   );
 
-  for (const p of programs.data ?? []) {
-    if (!p.coaching_id || !p.start_date) continue;
-    const total = activeWeeks(p.repeat as ProgramRepeat, p.weeks);
-    const week = result.get(p.coaching_id)!;
+  // Her gün için o alanda geçerli program (programlar arka arkaya planlanabilir).
+  const allPrograms = (programs.data ?? []).filter((p) => p.coaching_id && p.start_date);
+  const seen = new Set<string>();
+  for (const p0 of allPrograms) {
+    const key0 = `${p0.coaching_id}:${p0.domain_key}`;
+    if (seen.has(key0)) continue;
+    seen.add(key0);
+    const group = allPrograms.filter((x) => x.coaching_id === p0.coaching_id && x.domain_key === p0.domain_key);
+    const week = result.get(p0.coaching_id!)!;
     days.forEach((day, i) => {
+      const p = programOn(group, p0.domain_key, day);
+      if (!p) return;
+      const total = activeWeeks(p.repeat as ProgramRepeat, p.weeks);
       if (!programDay(p.start_date!, total, day)) return;
       const key = localDate(day);
       const pos = programDay(p.start_date!, total, day)!;

@@ -1,5 +1,6 @@
 import {
   activeWeeks,
+  currentOrNextProgram,
   intlLocale,
   type DomainKey,
   type MeasureMetric,
@@ -112,7 +113,7 @@ async function Content() {
       });
     for (const { domain_key } of c.coaching_domains) {
       const programs = c.programs.filter((p) => p.domain_key === domain_key);
-      const active = programs.find((p) => p.status === "active");
+      const active = currentOrNextProgram(programs, domain_key);
       const name = t(`domain.${domain_key as DomainKey}`);
       if (!active) {
         attention.push({

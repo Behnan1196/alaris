@@ -3,6 +3,7 @@ import {
   activeWeeks,
   localDate,
   programDay,
+  programOn,
   tasksForDay,
   type DomainKey,
   type ProgramRepeat,
@@ -79,7 +80,9 @@ export default function AjandaScreen() {
   const tasksOn = useCallback(
     (d: Date): DayTask[] => {
       const out: DayTask[] = [];
-      for (const p of programs ?? []) {
+      const all = programs ?? [];
+      const domains = [...new Set(all.map((p) => p.domain_key))];
+      for (const p of domains.map((k) => programOn(all, k, d)).filter((p): p is ProgramRow => !!p)) {
         const pos = programDay(p.start_date!, activeWeeks(p.repeat as ProgramRepeat, p.weeks), d);
         if (!pos) continue;
         tasksForDay(p.program_tasks, pos.week, pos.dayOfWeek)

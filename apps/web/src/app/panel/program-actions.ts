@@ -155,13 +155,19 @@ export async function sendProgram(
     .eq("program_id", input.programId);
   if (!count) return { error: t("b.err.noTasks") };
 
-  const prev = await supabase
+  // Programlar arka arkaya dizilebilir: başlangıcı ileride olan program "planlandı" olarak bekler,
+  // önceki program o güne kadar sürer. Aynı gün başlayan eski program ve (başlangıç bugün ya da
+  // geçmişteyse) yerini aldığı önceki programlar tamamlanmış sayılır.
+  const today = new Date().toISOString().slice(0, 10);
+  let prevQ = supabase
     .from("programs")
     .update({ status: "completed" })
     .eq("coaching_id", input.coachingId)
     .eq("domain_key", input.domain)
     .eq("status", "active")
     .neq("id", input.programId);
+  prevQ = input.startDate <= today ? prevQ.lte("start_date", input.startDate) : prevQ.eq("start_date", input.startDate);
+  const prev = await prevQ;
   if (prev.error) return { error: prev.error.message };
 
   const { error } = await supabase

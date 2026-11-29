@@ -1,6 +1,7 @@
 import {
   DOMAINS,
   activeWeeks,
+  currentOrNextProgram,
   localDate,
   programDay,
   tasksForDay,
@@ -87,7 +88,7 @@ export default function KocluklarimScreen() {
     for (const c of coachings.data) {
       const coachName = [c.coach?.title, c.coach?.profile?.full_name].filter(Boolean).join(' ');
       for (const { domain_key } of c.coaching_domains) {
-        const program = c.programs.find((p) => p.domain_key === domain_key && p.status === 'active');
+        const program = currentOrNextProgram(c.programs, domain_key);
         const total = program ? activeWeeks(program.repeat as ProgramRepeat, program.weeks) : 0;
         const pos = program?.start_date ? programDay(program.start_date, total) : null;
         const today = pos
