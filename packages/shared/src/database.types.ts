@@ -1201,6 +1201,74 @@ export type Database = {
           },
         ]
       }
+      task_templates: {
+        Row: {
+          client_note: string | null
+          coach_id: string
+          created_at: string
+          domain_key: string
+          id: string
+          options: Json
+          payload: Json
+          task_type_key: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          client_note?: string | null
+          coach_id: string
+          created_at?: string
+          domain_key: string
+          id?: string
+          options?: Json
+          payload?: Json
+          task_type_key: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          client_note?: string | null
+          coach_id?: string
+          created_at?: string
+          domain_key?: string
+          id?: string
+          options?: Json
+          payload?: Json
+          task_type_key?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_templates_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "coach_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "task_templates_domain_key_fkey"
+            columns: ["domain_key"]
+            isOneToOne: false
+            referencedRelation: "domains"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "task_templates_domain_key_task_type_key_fkey"
+            columns: ["domain_key", "task_type_key"]
+            isOneToOne: false
+            referencedRelation: "domain_task_types"
+            referencedColumns: ["domain_key", "task_type_key"]
+          },
+          {
+            foreignKeyName: "task_templates_task_type_key_fkey"
+            columns: ["task_type_key"]
+            isOneToOne: false
+            referencedRelation: "task_types"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       task_types: {
         Row: {
           is_habit: boolean

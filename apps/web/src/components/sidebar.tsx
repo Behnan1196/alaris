@@ -14,6 +14,7 @@ const I = {
   cal: "M4 6h16v14H4zM4 10h16M8 3v4m8-4v4",
   lib: "M4 4h6v16H4zm10 0h6v16h-6z",
   msg: "M4 5h16v11H8l-4 4z",
+  tpl: "M7 3h10v4H7zM4 7h16v14H4zM8 12h8m-8 4h5",
 };
 
 function Icon({ d }: { d: string }) {
@@ -28,6 +29,7 @@ const NAV: { href: string; label: MessageKey; icon: string; match: (p: string) =
   { href: "/panel", label: "nav.overview", icon: I.home, match: (p) => p === "/panel" },
   { href: "/panel/danisanlar", label: "nav.clients", icon: I.users, match: (p) => p.startsWith("/panel/danisan") && !p.includes("/program/") },
   { href: "/panel/program", label: "nav.builder", icon: I.cal, match: (p) => p.startsWith("/panel/program") || p.includes("/program/") },
+  { href: "/panel/sablonlar", label: "nav.templates", icon: I.tpl, match: (p) => p.startsWith("/panel/sablonlar") },
   { href: "/panel/kutuphane", label: "nav.library", icon: I.lib, match: (p) => p.startsWith("/panel/kutuphane") },
   { href: "/panel/mesajlar", label: "nav.messages", icon: I.msg, match: (p) => p.startsWith("/panel/mesajlar") },
 ];

@@ -18,6 +18,7 @@ import {
   type WorkoutOptions,
   type WorkoutPayload,
 } from "@alaris/shared";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import {
@@ -25,6 +26,9 @@ import {
   copyWeek,
   moveTask,
   resetWeek,
+  assignTemplate,
+  saveProgramAsTemplate,
+  saveTaskTemplate,
   deleteHabit,
   deleteTask,
   saveHabit,
@@ -68,6 +72,15 @@ type Program = {
 };
 
 type Draft = Omit<Task, "id"> & { id?: string };
+
+export type TaskTemplate = {
+  id: string;
+  task_type_key: string;
+  title: string;
+  payload: Json;
+  options: Json;
+  client_note: string | null;
+};
 
 const TYPE_STYLE: Record<string, string> = {
   workout: "border-l-orange-600",
@@ -120,6 +133,9 @@ export function Builder({
   tasks,
   habits,
   exercises,
+  templates = [],
+  mode = "client",
+  assignTo = [],
 }: {
   path: string;
   coachingId: string;
@@ -130,7 +146,16 @@ export function Builder({
   tasks: Task[];
   habits: Habit[];
   exercises: { id: string; name: string }[];
+  /** Görev şablonları ("+ Görev" menüsünde). */
+  templates?: TaskTemplate[];
+  /** template: program şablonu düzenleniyor (danışan yok; gönder yerine "Danışana ata"). */
+  mode?: "client" | "template";
+  /** Şablon modunda atanabilecek koçluklar. */
+  assignTo?: { id: string; name: string }[];
 }) {
+  const isTemplate = mode === "template";
+  const [notice, setNotice] = useState<{ text: string; href?: string } | null>(null);
+  const [assignOpen, setAssignOpen] = useState(false);
   const router = useRouter();
   const { t, intl } = useI18n();
   const [pending, start] = useTransition();
@@ -188,6 +213,19 @@ export function Builder({
     });
   }
 
+  function fromTemplate(day: number, tpl: TaskTemplate) {
+    setHabitDraft(null);
+    setDraft({
+      week_no: week,
+      day_of_week: day,
+      task_type_key: tpl.task_type_key,
+      title: tpl.title,
+      payload: structuredClone(tpl.payload),
+      options: structuredClone(tpl.options),
+      client_note: tpl.client_note ?? "",
+    });
+  }
+
   function newTask(day: number, type: BuilderTaskType) {
     const def = DEFAULT_TASK[type];
     setHabitDraft(null);
@@ -202,8 +240,9 @@ export function Builder({
     });
   }
 
-  const status =
-    program.status === "active"
+  const status = isTemplate
+    ? t("tpl.builderHint")
+    : program.status === "active"
       ? t("b.status.active", { date: program.start_date ?? "", repeat: t(`repeat.${program.repeat}`) })
       : t("b.status.draft");
 
@@ -221,14 +260,49 @@ export function Builder({
             onBlur={() => meta.weeks !== program.weeks && run(() => updateProgramMeta(program.id, meta, path))} />
         </Label>
         <p className="flex-1 pb-2 text-sm text-muted">{status}</p>
+        {!isTemplate && (
+          <button
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                setError(null);
+                const r = await saveProgramAsTemplate(program.id);
+                if (r.error) setError(r.error);
+                else setNotice({ text: t("tpl.savedProgram"), href: `/panel/sablonlar/${r.id}` });
+              })
+            }
+            className="pb-2 text-sm font-medium underline disabled:opacity-50"
+          >
+            {t("tpl.saveProgram")}
+          </button>
+        )}
         <button
-          onClick={() => setSendOpen((v) => !v)}
+          onClick={() => (isTemplate ? setAssignOpen((v) => !v) : setSendOpen((v) => !v))}
           className="rounded-lg px-4 py-2 text-sm font-medium text-white"
           style={{ backgroundColor: domainInfo.color }}
         >
-          {program.status === "active" ? t("b.resend") : t("b.send")}
+          {isTemplate ? t("tpl.assign") : program.status === "active" ? t("b.resend") : t("b.send")}
         </button>
       </div>
+
+      {notice && (
+        <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+          {notice.text}{" "}
+          {notice.href && (
+            <Link href={notice.href} className="font-medium underline">
+              {t("tpl.open")}
+            </Link>
+          )}
+        </p>
+      )}
+
+      {assignOpen && (
+        <AssignPanel
+          options={assignTo}
+          pending={pending}
+          onAssign={(cid) => run(() => assignTemplate(program.id, cid))}
+        />
+      )}
 
       {sendOpen && (
         <SendPanel
@@ -364,7 +438,14 @@ export function Builder({
                         <span className="block text-muted">{taskMeta(tk, t)}</span>
                       </button>
                     ))}
-                    {editable && <AddMenu types={taskTypes} onPick={(type) => newTask(day, type)} />}
+                    {editable && (
+                      <AddMenu
+                        types={taskTypes}
+                        templates={templates}
+                        onPick={(type) => newTask(day, type)}
+                        onTemplate={(tpl) => fromTemplate(day, tpl)}
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -372,6 +453,7 @@ export function Builder({
           </div>
 
           {/* Alışkanlık şeridi */}
+          {!isTemplate && (
           <div className="rounded-2xl border border-line bg-surface p-4">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-semibold">{t("web.tab.habits")}</h3>
@@ -409,6 +491,7 @@ export function Builder({
               </div>
             )}
           </div>
+          )}
         </div>
 
         {/* Sağ panel */}
@@ -431,6 +514,21 @@ export function Builder({
                 draft.id ? () => run(() => deleteTask(draft.id!, path), () => setDraft(null)) : undefined
               }
               onCopy={draft.id ? (day) => run(() => copyTask(draft.id!, day, path)) : undefined}
+              onSaveTemplate={(d) =>
+                start(async () => {
+                  setError(null);
+                  const r = await saveTaskTemplate({
+                    domain_key: domain,
+                    task_type_key: d.task_type_key,
+                    title: d.title,
+                    payload: d.payload,
+                    options: d.options,
+                    client_note: d.client_note || null,
+                  });
+                  if (r.error) setError(r.error);
+                  else setNotice({ text: t("tpl.savedTask") });
+                })
+              }
             />
           ) : habitDraft ? (
             <HabitPanel
@@ -463,7 +561,17 @@ export function Builder({
   );
 }
 
-function AddMenu({ types, onPick }: { types: BuilderTaskType[]; onPick: (type: BuilderTaskType) => void }) {
+function AddMenu({
+  types,
+  templates,
+  onPick,
+  onTemplate,
+}: {
+  types: BuilderTaskType[];
+  templates: TaskTemplate[];
+  onPick: (type: BuilderTaskType) => void;
+  onTemplate: (tpl: TaskTemplate) => void;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
@@ -472,7 +580,7 @@ function AddMenu({ types, onPick }: { types: BuilderTaskType[]; onPick: (type: B
         {t("b.addTask")}
       </button>
       {open && (
-        <div className="absolute z-10 mt-1 w-40 rounded-lg border border-line bg-white p-1 shadow-lg">
+        <div className="absolute z-10 mt-1 max-h-72 w-52 overflow-y-auto rounded-lg border border-line bg-white p-1 shadow-lg">
           {types.map((type) => (
             <button
               key={type}
@@ -485,6 +593,26 @@ function AddMenu({ types, onPick }: { types: BuilderTaskType[]; onPick: (type: B
               {t(`taskType.${type}`)}
             </button>
           ))}
+          {templates.length > 0 && (
+            <>
+              <p className="mt-1 border-t border-line px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                {t("tpl.fromTemplate")}
+              </p>
+              {templates.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-soft"
+                  onClick={() => {
+                    setOpen(false);
+                    onTemplate(tpl);
+                  }}
+                >
+                  {tpl.title}
+                  <span className="block text-xs text-muted">{t(`taskType.${tpl.task_type_key as TaskTypeKey}`)}</span>
+                </button>
+              ))}
+            </>
+          )}
         </div>
       )}
     </div>
@@ -500,6 +628,7 @@ function TaskPanel({
   onSave,
   onDelete,
   onCopy,
+  onSaveTemplate,
 }: {
   draft: Draft;
   exercises: { id: string; name: string }[];
@@ -509,6 +638,7 @@ function TaskPanel({
   onSave: (d: Draft) => void;
   onDelete?: () => void;
   onCopy?: (day: number) => void;
+  onSaveTemplate: (d: Draft) => void;
 }) {
   const { t, intl } = useI18n();
   const [d, setD] = useState<Draft>(draft);
@@ -588,9 +718,12 @@ function TaskPanel({
             ))}
           </select>
         )}
+        <button disabled={pending || !d.title.trim()} onClick={() => onSaveTemplate(d)} className="text-sm underline disabled:opacity-50">
+          {t("tpl.saveTask")}
+        </button>
         {onDelete && (
           <button disabled={pending} onClick={onDelete} className="ml-auto text-sm text-red-600 underline">
-            Sil
+            {t("common.remove")}
           </button>
         )}
       </div>
@@ -735,6 +868,46 @@ function SendPanel({
         {pending ? t("b.sending") : t("b.sendShort")}
       </button>
       <p className="w-full text-xs text-muted">{t("b.sendNotify")}</p>
+    </div>
+  );
+}
+
+function AssignPanel({
+  options,
+  pending,
+  onAssign,
+}: {
+  options: { id: string; name: string }[];
+  pending: boolean;
+  onAssign: (coachingId: string) => void;
+}) {
+  const { t } = useI18n();
+  const [cid, setCid] = useState(options[0]?.id ?? "");
+  return (
+    <div className="flex flex-wrap items-end gap-4 rounded-xl border border-ink bg-white p-4">
+      <p className="w-full text-sm">{t("tpl.assignInfo")}</p>
+      {options.length === 0 ? (
+        <p className="text-sm text-muted">{t("tpl.noClients")}</p>
+      ) : (
+        <>
+          <Label text={t("tpl.pickClient")}>
+            <select className={`${inputCls} w-64`} value={cid} onChange={(e) => setCid(e.target.value)}>
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </Label>
+          <button
+            disabled={pending || !cid}
+            onClick={() => onAssign(cid)}
+            className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          >
+            {t("tpl.assignShort")}
+          </button>
+        </>
+      )}
     </div>
   );
 }

@@ -19,3 +19,5 @@ Durum: **öneri** [VARSAYIM], 26 Kasım 2026. Onaylanınca `karar-gunlugu.md` do
 - 1 öncesi: Supabase bölgesi ve KVKK (açık soru 1). (Alan başına program ve uyum kararları 26 Kasım 2026 alındı.)
 - 3 öncesi: hareket kütüphanesi ve besin veritabanı kararları alındı (26 Kasım 2026).
 - 8 öncesi: ödeme sağlayıcısı ve fiyat (16, 17).
+
+- (29 Kasım 2026) Ara iş: antrenman bölümleri, görev ve program şablonları, mobilde Ajanda sekmesi tamamlandı.

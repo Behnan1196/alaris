@@ -6,12 +6,15 @@ import { Suspense } from "react";
 import { Button, Field, PageHeader, Loading } from "@/components/ui";
 import { requireCoach } from "@/lib/coach";
 import { createProgram } from "@/app/panel/program-actions";
+import { TemplatePicker } from "./template-picker";
 import { Builder } from "./builder";
 
-type Params = PageProps<"/panel/danisan/[coachingId]/program/[domain]">["params"];
+type Props = PageProps<"/panel/danisan/[coachingId]/program/[domain]">;
 
-async function Content({ params }: { params: Params }) {
+async function Content({ params, searchParams }: { params: Props["params"]; searchParams: Props["searchParams"] }) {
   const { coachingId, domain } = await params;
+  const sp = await searchParams;
+  const wanted = typeof sp.p === "string" ? sp.p : null;
   const { t, locale } = await getT();
   const { supabase, userId } = await requireCoach();
   const d = DOMAINS[domain as DomainKey];
@@ -32,7 +35,25 @@ async function Content({ params }: { params: Params }) {
     .eq("domain_key", domain)
     .in("status", ["active", "draft"])
     .order("updated_at", { ascending: false });
-  const program = programs?.find((p) => p.status === "active") ?? programs?.[0];
+  // Seçim: ?p ile istenen; yoksa gönderilmemiş taslak (yeni program hazırlanıyor), yoksa aktif program.
+  const active = programs?.find((p) => p.status === "active");
+  const draftProgram = programs?.find((p) => p.status === "draft");
+  const program = programs?.find((p) => p.id === wanted) ?? draftProgram ?? active;
+
+  const [{ data: programTemplates }, { data: taskTemplates }] = await Promise.all([
+    supabase
+      .from("programs")
+      .select("id, name, weeks")
+      .eq("coach_id", userId)
+      .eq("is_template", true)
+      .eq("domain_key", domain)
+      .order("name"),
+    supabase
+      .from("task_templates")
+      .select("id, task_type_key, title, payload, options, client_note")
+      .eq("domain_key", domain)
+      .order("title"),
+  ]);
 
   const header = (
     <PageHeader
@@ -61,6 +82,7 @@ async function Content({ params }: { params: Params }) {
           <Field label={t("b.weeks")} name="weeks" type="number" min={1} max={52} defaultValue={4} required />
           <Button type="submit">{t("b.createDraft")}</Button>
         </form>
+        {!!programTemplates?.length && <TemplatePicker coachingId={coachingId} templates={programTemplates} />}
       </div>
     );
   }
@@ -86,7 +108,26 @@ async function Content({ params }: { params: Params }) {
   return (
     <div className="flex w-full flex-col gap-6 px-8 py-8">
       {header}
+      {active && draftProgram && (
+        <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm">
+          {[
+            { p: draftProgram, label: t("b.viewDraft") },
+            { p: active, label: t("b.viewActive") },
+          ].map(({ p, label }) => (
+            <Link
+              key={p.id}
+              href={`?p=${p.id}`}
+              className={`rounded-full border px-3 py-1 ${p.id === program.id ? "border-ink bg-ink text-white" : "border-line bg-surface hover:bg-soft"}`}
+            >
+              {label}: {p.name}
+            </Link>
+          ))}
+          {program.id === draftProgram.id && <span className="text-muted">{t("b.draftReplaces", { name: active.name })}</span>}
+        </div>
+      )}
       <Builder
+        key={program.id}
+        templates={taskTemplates ?? []}
         path={`/panel/danisan/${coachingId}/program/${domain}`}
         coachingId={coachingId}
         clientId={coaching.client_id}
@@ -101,10 +142,10 @@ async function Content({ params }: { params: Params }) {
   );
 }
 
-export default function Page({ params }: PageProps<"/panel/danisan/[coachingId]/program/[domain]">) {
+export default function Page({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<Loading />}>
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

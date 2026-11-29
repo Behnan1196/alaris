@@ -407,3 +407,35 @@ test("kayıtta seçilen dil profile yazılır", async () => {
   const [p2] = await as(r2[0].id, `select locale from profiles where id = $1`, [r2[0].id]);
   assert.equal(p2.locale, "tr");
 });
+
+test("görev şablonları ve program şablonları yalnız sahibine görünür", async () => {
+  const [tpl] = await as(
+    deniz,
+    `insert into task_templates (coach_id, domain_key, task_type_key, title, payload)
+     values ($1, 'fitness', 'workout', 'Üst vücut A', '{"exercises":[]}') returning id`,
+    [deniz],
+  );
+  assert.ok(tpl.id);
+  // Alanla uyumsuz görev tipi reddedilir
+  await rejects(
+    as(deniz, `insert into task_templates (coach_id, domain_key, task_type_key, title) values ($1, 'nutrition', 'workout', 'x')`, [deniz]),
+    /foreign key/,
+  );
+  // Başkası adına şablon açılamaz, başkasının şablonu görünmez
+  await rejects(
+    as(zehra, `insert into task_templates (coach_id, domain_key, task_type_key, title) values ($1, 'nutrition', 'meal', 'x')`, [deniz]),
+    /row-level security/,
+  );
+  assert.equal((await as(zehra, `select id from task_templates`)).length, 0);
+  assert.equal((await as(can, `select id from task_templates`)).length, 0);
+
+  const [prog] = await as(
+    deniz,
+    `insert into programs (coach_id, domain_key, name, weeks, is_template) values ($1, 'fitness', '4 hafta başlangıç', 4, true) returning id`,
+    [deniz],
+  );
+  await as(deniz, `insert into program_tasks (program_id, day_of_week, task_type_key, title) values ($1, 1, 'workout', 'A')`, [prog.id]);
+  assert.equal((await as(can, `select id from programs where id = $1`, [prog.id])).length, 0);
+  assert.equal((await as(can, `select id from program_tasks where program_id = $1`, [prog.id])).length, 0);
+  assert.equal((await as(zehra, `select id from programs where id = $1`, [prog.id])).length, 0);
+});

@@ -67,3 +67,9 @@ Media                id, owner_id, kind (image|video|audio), url, created_at
 - Program değişince geçmiş `TaskInstance` ve `TaskLog` kayıtları korunur (geçmiş yeniden yazılmaz).
 - Görev tiplerinin alanları `TaskType.schema` ile tanımlanır; yeni alan eklemek veri tabanı değişikliği gerektirmemeli.
 - Sağlık verileri (kilo, ölçü, öğün fotoğrafı) KVKK'da özel nitelikli kişisel veri sayılabilir; ayrı korunur (bkz. `08-gizlilik-kvkk.md`).
+
+## Şablonlar (29 Kasım 2026)
+
+- `task_templates`: coach_id, domain_key, task_type_key (alanla uyumlu), title, payload, options, client_note. Yalnız sahibi görür ve yazar.
+- Program şablonu: `programs` satırı, `is_template = true`, `coaching_id` boş, durum draft. Danışana atamak kopyalamaktır (program + program_tasks); şablonla bağ tutulmaz.
+- Antrenman bölümleri: `program_tasks.payload.sections` [{title, kind: normal|superset|circuit, rounds}], hareketin `section` alanı. Migration gerekmez.

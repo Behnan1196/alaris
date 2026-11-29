@@ -231,3 +231,118 @@ export async function resetWeek(programId: string, week: number, path: string): 
   revalidatePath(path);
   return { ok: true };
 }
+
+// --- Şablonlar -----------------------------------------------------------------
+
+type Supa = Awaited<ReturnType<typeof requireUser>>["supabase"];
+
+/** Programı görevleriyle birlikte kopyalar (şablon <-> danışan programı). */
+async function cloneProgram(
+  supabase: Supa,
+  sourceId: string,
+  target: { coach_id: string; coaching_id: string | null; is_template: boolean; name?: string },
+): Promise<{ id?: string; domain?: string; error?: string }> {
+  const { data: src, error } = await supabase
+    .from("programs")
+    .select("name, weeks, domain_key, repeat, program_tasks(week_no, day_of_week, task_type_key, title, payload, options, client_note, sort_order)")
+    .eq("id", sourceId)
+    .single();
+  if (error) return { error: error.message };
+  const { data: created, error: insErr } = await supabase
+    .from("programs")
+    .insert({
+      coach_id: target.coach_id,
+      coaching_id: target.coaching_id,
+      is_template: target.is_template,
+      domain_key: src.domain_key,
+      name: target.name ?? src.name,
+      weeks: src.weeks,
+      repeat: src.repeat,
+      status: "draft",
+    })
+    .select("id")
+    .single();
+  if (insErr) return { error: insErr.message };
+  if (src.program_tasks.length) {
+    const ins = await supabase.from("program_tasks").insert(src.program_tasks.map((x) => ({ ...x, program_id: created.id })));
+    if (ins.error) return { error: ins.error.message };
+  }
+  return { id: created.id, domain: src.domain_key };
+}
+
+/** Danışanın programını şablon olarak kaydeder. */
+export async function saveProgramAsTemplate(programId: string): Promise<Result & { id?: string }> {
+  const { supabase, userId } = await requireUser();
+  const res = await cloneProgram(supabase, programId, { coach_id: userId, coaching_id: null, is_template: true });
+  if (res.error) return { error: res.error };
+  revalidatePath("/panel/sablonlar");
+  return { ok: true, id: res.id };
+}
+
+/**
+ * Şablonu danışana atar: şablonun kopyası danışanın o alandaki taslağı olur (önceki taslak arşivlenir).
+ * Koç taslağı isterse düzenler, sonra başlangıç tarihiyle gönderir.
+ */
+export async function assignTemplate(templateId: string, coachingId: string): Promise<Result> {
+  const { supabase, userId } = await requireUser();
+  const { data: tpl, error } = await supabase.from("programs").select("domain_key").eq("id", templateId).eq("is_template", true).single();
+  if (error) return { error: error.message };
+  const arch = await supabase
+    .from("programs")
+    .update({ status: "archived" })
+    .eq("coaching_id", coachingId)
+    .eq("domain_key", tpl.domain_key)
+    .eq("status", "draft");
+  if (arch.error) return { error: arch.error.message };
+  const res = await cloneProgram(supabase, templateId, { coach_id: userId, coaching_id: coachingId, is_template: false });
+  if (res.error) return { error: res.error };
+  redirect(`${builderPath(coachingId, tpl.domain_key)}?p=${res.id}`);
+}
+
+export async function createTemplateProgram(formData: FormData) {
+  const { supabase, userId } = await requireUser();
+  const { t } = await getT();
+  const domain = String(formData.get("domain_key"));
+  const name = String(formData.get("name") ?? "").trim() || t("tpl.untitled");
+  const weeks = Math.max(1, Math.min(52, Number(formData.get("weeks")) || 4));
+  const { data, error } = await supabase
+    .from("programs")
+    .insert({ coach_id: userId, coaching_id: null, is_template: true, domain_key: domain, name, weeks, status: "draft" })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  redirect(`/panel/sablonlar/${data.id}`);
+}
+
+export async function deleteProgramTemplate(id: string): Promise<Result> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("programs").delete().eq("id", id).eq("is_template", true);
+  if (error) return { error: error.message };
+  revalidatePath("/panel/sablonlar");
+  return { ok: true };
+}
+
+export type TaskTemplateInput = {
+  domain_key: string;
+  task_type_key: string;
+  title: string;
+  payload: Json;
+  options: Json;
+  client_note: string | null;
+};
+
+export async function saveTaskTemplate(input: TaskTemplateInput): Promise<Result> {
+  const { supabase, userId } = await requireUser();
+  const { error } = await supabase.from("task_templates").insert({ ...input, coach_id: userId });
+  if (error) return { error: error.message };
+  revalidatePath("/panel/sablonlar");
+  return { ok: true };
+}
+
+export async function deleteTaskTemplate(id: string): Promise<Result> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("task_templates").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/panel/sablonlar");
+  return { ok: true };
+}
