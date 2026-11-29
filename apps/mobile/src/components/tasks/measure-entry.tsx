@@ -14,7 +14,7 @@ import { ensureInstance, saveProgress } from '@/lib/tasks';
 
 import { CoachNote, DoneBanner, Panel, type TaskProps } from './common';
 
-export function MeasureEntry({ task, instance, color, clientId }: TaskProps & { clientId: string }) {
+export function MeasureEntry({ task, instance, color, clientId, readOnly }: TaskProps & { clientId: string }) {
   const { t } = useI18n();
   const payload = task.payload as unknown as MeasurePayload;
   const options = task.options as unknown as MeasureOptions;
@@ -27,6 +27,7 @@ export function MeasureEntry({ task, instance, color, clientId }: TaskProps & { 
   const [shots, setShots] = useState<Record<string, string | null>>({});
 
   async function shoot(kind: 'front' | 'side') {
+    if (readOnly) return;
     setError(null);
     try {
       const inst = await ensureInstance(task.id);
@@ -85,6 +86,7 @@ export function MeasureEntry({ task, instance, color, clientId }: TaskProps & { 
     return (
       <Screen>
         <DoneBanner color={color} text={t('m.measure.saved')} />
+        {readOnly && <Message kind="info" text={readOnly} />}
         <PrimaryButton title={t('m.task.backHome')} color={color} onPress={() => router.back()} />
       </Screen>
     );
@@ -92,6 +94,7 @@ export function MeasureEntry({ task, instance, color, clientId }: TaskProps & { 
 
   return (
     <Screen>
+      {readOnly && <Message kind="info" text={readOnly} />}
       {payload.when ? <ThemedText themeColor="textSecondary">{t('m.measure.when', { when: payload.when })}</ThemedText> : null}
       <CoachNote text={task.client_note} />
       <Panel>
@@ -126,7 +129,7 @@ export function MeasureEntry({ task, instance, color, clientId }: TaskProps & { 
         </Panel>
       )}
       {error && <Message kind="error" text={error} />}
-      <PrimaryButton title={t('common.save')} color={color} loading={busy} onPress={save} />
+      {!readOnly && <PrimaryButton title={t('common.save')} color={color} loading={busy} onPress={save} />}
     </Screen>
   );
 }

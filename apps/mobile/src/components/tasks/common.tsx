@@ -7,7 +7,8 @@ import { Spacing } from '@/constants/theme';
 import { useI18n } from '@/lib/i18n';
 import type { Instance, ProgramTask } from '@/lib/tasks';
 
-export type TaskProps = { task: ProgramTask; instance: Instance | null; color: string };
+/** readOnly: bugün dışındaki bir günün görevi; dolu ise bu bilgi notu gösterilir ve işlem yapılamaz. */
+export type TaskProps = { task: ProgramTask; instance: Instance | null; color: string; readOnly?: string };
 
 export function Panel({ children, style }: { children: ReactNode; style?: object }) {
   return (

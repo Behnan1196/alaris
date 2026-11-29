@@ -4,7 +4,7 @@ Referans: https://claude.ai/artifact/Laoq53ADD1TXRFH3swvdGJ (390×844 tek ekran 
 
 ## Gezinme
 
-Alt menü: **Koçluklarım · Mesajlar · İlerleme**. Ayrı bir "Bugün" sekmesi yok; bugünün işi Koçluklarım'da. [KARAR]
+Alt menü: **Ana sayfa · Ajanda · Mesajlar · İlerleme** [KARAR, 29 Kasım 2026]. Ana sayfa = Koçluklarım (alan widget'ları ve bugünün işi). Ajanda: hafta şeridi ve seçilen günün görevleri (geçmiş günlerde durum, gelecek günlerde önizleme; görev yalnızca kendi gününde başlatılır).
 
 ## 4.1 Koçluklarım (ana ekran)
 

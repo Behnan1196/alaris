@@ -33,7 +33,7 @@ function Bar({ label, value, target, color }: { label: string; value: number; ta
 
 type Photo = { id: string; url: string | null; meta: unknown };
 
-export function MealDay({ task, instance: initial, color, clientId }: TaskProps & { clientId: string }) {
+export function MealDay({ task, instance: initial, color, clientId, readOnly }: TaskProps & { clientId: string }) {
   const { t } = useI18n();
   const payload = task.payload as unknown as MealPayload;
   const options = task.options as unknown as MealOptions;
@@ -52,6 +52,7 @@ export function MealDay({ task, instance: initial, color, clientId }: TaskProps 
   }, [initial]);
 
   async function photo(i: number) {
+    if (readOnly) return;
     setError(null);
     setUploading(i);
     try {
@@ -80,6 +81,7 @@ export function MealDay({ task, instance: initial, color, clientId }: TaskProps 
   const allDone = meals.length > 0 && progress.eaten.length === meals.length;
 
   async function toggle(i: number) {
+    if (readOnly) return;
     setError(null);
     try {
       const inst = instance ?? (await ensureInstance(task.id));
@@ -96,6 +98,7 @@ export function MealDay({ task, instance: initial, color, clientId }: TaskProps 
   }
 
   async function water(delta: number) {
+    if (readOnly) return;
     const inst = instance ?? (await ensureInstance(task.id));
     setInstance(inst);
     const next = { ...progress, water: Math.max(0, (progress.water ?? 0) + delta) };
@@ -105,6 +108,7 @@ export function MealDay({ task, instance: initial, color, clientId }: TaskProps 
 
   return (
     <Screen>
+      {readOnly && <Message kind="info" text={readOnly} />}
       {allDone && <DoneBanner color={color} text={t('m.meal.allDone')} />}
       <Panel>
         <View style={styles.kcalRow}>

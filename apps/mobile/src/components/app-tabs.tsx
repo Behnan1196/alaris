@@ -22,6 +22,11 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="ajanda">
+        <NativeTabs.Trigger.Label>{t('m.tab.agenda')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'calendar', selected: 'calendar' }} />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="mesajlar">
         <NativeTabs.Trigger.Label>{t('nav.messages')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

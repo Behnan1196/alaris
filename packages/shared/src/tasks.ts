@@ -21,14 +21,80 @@ export interface WorkoutExercise {
   weight_kg?: number | null;
   rest_sec: number;
   note?: string;
-  /** Bir önceki hareketle süperset: aralarında dinlenmeden art arda yapılır. */
+  /** Bir önceki hareketle süperset: aralarında dinlenmeden art arda yapılır (normal bölümde). */
   superset?: boolean;
+  /** Bölüm (WorkoutPayload.sections) sırası; yoksa 0. */
+  section?: number;
+}
+
+/**
+ * Antrenman bölümü. normal: hareket hareket, set set; superset: bölümdeki hareketler her turda
+ * art arda; circuit: bütün hareketler "rounds" tur boyunca sırayla.
+ */
+export type SectionKind = "normal" | "superset" | "circuit";
+export const SECTION_KINDS: SectionKind[] = ["normal", "superset", "circuit"];
+/** Hazır bölüm adları (i18n anahtarı); koç kendi adını da yazabilir. */
+export const SECTION_PRESETS = ["sec.warmup", "sec.main", "sec.cooldown"] as const;
+
+export interface WorkoutSection {
+  title: string;
+  kind: SectionKind;
+  /** Yalnızca devre: tur sayısı. */
+  rounds?: number | null;
 }
 
 export interface WorkoutPayload {
   duration_min: number | null;
   intensity: Intensity;
+  /** Hareketler düz listede kalır (ilerleme kayıtları sıraya bağlı); bölüm bilgisi exercise.section. */
   exercises: WorkoutExercise[];
+  /** Yoksa tek, adsız normal bölüm. */
+  sections?: WorkoutSection[];
+}
+
+export interface SectionGroup {
+  section: WorkoutSection;
+  sectionIndex: number;
+  items: { exercise: WorkoutExercise; index: number }[];
+}
+
+/** Hareketleri bölümlerine göre gruplar (boş bölümler de döner). */
+export function workoutSections(p: Pick<WorkoutPayload, "exercises" | "sections">): SectionGroup[] {
+  const sections: WorkoutSection[] = p.sections?.length ? p.sections : [{ title: "", kind: "normal" }];
+  const groups: SectionGroup[] = sections.map((section, sectionIndex) => ({ section, sectionIndex, items: [] }));
+  (p.exercises ?? []).forEach((exercise, index) => {
+    const k = Math.min(Math.max(exercise.section ?? 0, 0), groups.length - 1);
+    groups[k].items.push({ exercise, index });
+  });
+  return groups;
+}
+
+/** Bir hareketin bu bölümde kaç seti / turu var. */
+export function setsIn(e: WorkoutExercise, section: WorkoutSection) {
+  return section.kind === "circuit" ? Math.max(1, section.rounds ?? 1) : Math.max(1, e.sets);
+}
+
+/**
+ * Danışan akışının adımları. Normal bölümde her hareket bir adım; süperset ve devrede bölümün
+ * tamamı tek adım (turlar halinde). Bölüm yoksa adımlar hareketlerle birebir aynıdır.
+ */
+export type WorkoutBlock =
+  | { kind: "single"; group: SectionGroup; index: number }
+  | { kind: "group"; group: SectionGroup; rounds: number };
+
+export function workoutBlocks(p: Pick<WorkoutPayload, "exercises" | "sections">): WorkoutBlock[] {
+  const blocks: WorkoutBlock[] = [];
+  for (const g of workoutSections(p)) {
+    if (!g.items.length) continue;
+    if (g.section.kind === "normal") g.items.forEach((it) => blocks.push({ kind: "single", group: g, index: it.index }));
+    else blocks.push({ kind: "group", group: g, rounds: Math.max(...g.items.map((it) => setsIn(it.exercise, g.section))) });
+  }
+  return blocks;
+}
+
+/** Toplam set sayısı (bölüm tipleri dahil). */
+export function totalWorkoutSets(p: Pick<WorkoutPayload, "exercises" | "sections">) {
+  return workoutSections(p).reduce((s, g) => s + g.items.reduce((a, it) => a + setsIn(it.exercise, g.section), 0), 0);
 }
 
 export interface WorkoutOptions {
