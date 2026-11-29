@@ -412,7 +412,7 @@ export function Builder({
         </div>
 
         {/* Sağ panel */}
-        <div className="xl:sticky xl:top-6 xl:self-start">
+        <div className="xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:self-start xl:overflow-y-auto">
           {draft ? (
             <TaskPanel
               key={draft.id ?? `new-${draft.day_of_week}-${draft.task_type_key}`}

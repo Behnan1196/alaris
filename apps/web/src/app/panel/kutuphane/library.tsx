@@ -176,7 +176,7 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
       </div>
 
       {viewing && !draft && (
-        <div className="flex flex-col gap-3 self-start rounded-xl border border-line bg-white p-4 text-sm lg:sticky lg:top-6">
+        <div className="flex flex-col gap-3 self-start rounded-xl border border-line bg-white p-4 text-sm lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs uppercase tracking-wide text-muted">
@@ -219,7 +219,7 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
       )}
 
       {draft && (
-        <div className="flex flex-col gap-3 self-start rounded-xl border border-line bg-white p-4 lg:sticky lg:top-6">
+        <div className="flex flex-col gap-3 self-start rounded-xl border border-line bg-white p-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
             {draft.id ? t("lib.editTitle") : t("lib.newTitle")}
           </p>
@@ -227,6 +227,17 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
             {t("b.habitName")}
             <input className={input} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           </label>
+          <label className="text-xs font-medium text-muted">
+            {t("video.link")}
+            <input
+              className={input}
+              placeholder="https://youtu.be/… · https://customer-….cloudflarestream.com/…"
+              value={draft.video_url}
+              onChange={(e) => setDraft({ ...draft, video_url: e.target.value })}
+            />
+            <span className="mt-1 block font-normal">{t("video.linkHint")}</span>
+          </label>
+          <VideoPreview url={draft.video_url} />
           <label className="text-xs font-medium text-muted">
             {t("lib.muscles")}
             <input className={input} placeholder={t("lib.musclesPh")} value={draft.muscles}
@@ -241,17 +252,6 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
             {t("lib.steps")}
             <textarea className={input} rows={4} value={draft.steps} onChange={(e) => setDraft({ ...draft, steps: e.target.value })} />
           </label>
-          <label className="text-xs font-medium text-muted">
-            {t("video.link")}
-            <input
-              className={input}
-              placeholder="https://youtu.be/… · https://customer-….cloudflarestream.com/…"
-              value={draft.video_url}
-              onChange={(e) => setDraft({ ...draft, video_url: e.target.value })}
-            />
-            <span className="mt-1 block font-normal">{t("video.linkHint")}</span>
-          </label>
-          <VideoPreview url={draft.video_url} />
           <label className="text-xs font-medium text-muted">
             {t("lib.video", { mb: MAX_VIDEO_MB })}
             <input type="file" accept="video/mp4,video/quicktime" className="mt-1 block text-sm"

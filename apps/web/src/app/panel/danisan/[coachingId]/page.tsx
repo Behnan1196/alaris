@@ -244,7 +244,7 @@ async function Content({
           {tab === "kayitlar" && <RecentLogs logs={logs ?? []} />}
         </div>
 
-        <aside className="flex flex-col gap-6 xl:sticky xl:top-6 xl:self-start">
+        <aside className="flex flex-col gap-6 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:self-start xl:overflow-y-auto">
           <Card title={t("web.profile.programs")}>
             <ul className="flex flex-col gap-1">
               {coaching.coaching_domains.map(({ domain_key }) => {
