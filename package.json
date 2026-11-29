@@ -18,7 +18,7 @@
     "dev:mobile:tunnel": "npm run env:sync && npm run start -w @alaris/mobile -- --tunnel",
     "functions:deploy": "supabase functions deploy notify --no-verify-jwt --use-api",
     "db:exercises": "node scripts/gen-exercises.mjs",
-    "update:mobile": "npm --prefix apps/mobile exec -- eas-cli@latest update --channel production --environment production --platform ios --non-interactive"
+    "update:mobile": "cd apps/mobile && npx eas-cli@latest update --channel production --environment production --platform ios --non-interactive"
   },
   "engines": {
     "node": ">=20"
