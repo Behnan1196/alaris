@@ -48,7 +48,8 @@
           "cameraPermission": "Öğün ve ilerleme fotoğrafı çekmek için kameraya erişim gerekiyor.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,

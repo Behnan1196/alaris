@@ -522,4 +522,10 @@ export const tr = {
   "lib.view": "İncele",
   "lib.reviewNote": "Sistem kütüphanesi genel antrenman bilgisidir; danışanına göre uyarlaman gerekebilir.",
   "lib.count": "{n} hareket",
+  "video.link": "Video bağlantısı (YouTube, Cloudflare Stream, Vimeo ya da MP4)",
+  "video.linkHint": "Bağlantı varsa uygulama onu oynatır; dosya yüklemek isteğe bağlı.",
+  "video.unsupported": "Bu bağlantı desteklenmiyor. YouTube, Vimeo, Cloudflare Stream ya da https ile başlayan MP4/M3U8 bağlantısı gir.",
+  "video.preview": "Video önizleme",
+  "video.streamOk": "Akış (HLS) bağlantısı tanındı; danışan uygulamasında oynar.",
+  "video.openExternal": "Videoyu aç",
 };

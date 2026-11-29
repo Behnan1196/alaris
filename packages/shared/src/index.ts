@@ -3,3 +3,4 @@ export type { Database, Json, Tables, TablesInsert, TablesUpdate, Enums } from "
 export * from "./consent";
 export * from "./tasks";
 export * from "./i18n";
+export * from "./video";

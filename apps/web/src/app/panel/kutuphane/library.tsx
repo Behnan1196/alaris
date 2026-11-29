@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { localized, localizedName, tagLabel } from "@alaris/shared";
+import { localized, localizedName, parseVideoUrl, tagLabel } from "@alaris/shared";
 import { useI18n } from "@/components/i18n";
+import { VideoPreview } from "@/components/video-preview";
 import { createClient } from "@/lib/supabase/client";
 
 export type Exercise = {
@@ -20,10 +21,11 @@ export type Exercise = {
   equipment: string | null;
   steps: string[];
   video_paths: Record<string, string>;
+  video_url?: string | null;
   videoUrl?: string | null;
 };
 
-type Draft = { id?: string; name: string; muscles: string; equipment: string; steps: string; video_path: string | null };
+type Draft = { id?: string; name: string; muscles: string; equipment: string; steps: string; video_path: string | null; video_url: string };
 
 const input = "w-full rounded-md border border-line bg-white px-2 py-1.5 text-sm outline-none focus:border-ink";
 const MAX_VIDEO_MB = 50;
@@ -57,13 +59,16 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
             equipment: copy && e.equipment ? tagLabel("equipment", e.equipment, t) : (e.equipment ?? ""),
             steps: (copy ? stepsOf(e) : e.steps).join("\n"),
             video_path: copy ? null : (e.video_paths?.front ?? null),
+            video_url: e.video_url ?? "",
           }
-        : { name: "", muscles: "", equipment: "", steps: "", video_path: null },
+        : { name: "", muscles: "", equipment: "", steps: "", video_path: null, video_url: "" },
     );
   };
 
   async function save() {
     if (!draft?.name.trim()) return setError(t("lib.err.name"));
+    const videoUrl = draft.video_url.trim();
+    if (videoUrl && !parseVideoUrl(videoUrl)) return setError(t("video.unsupported"));
     setBusy(true);
     setError(null);
     try {
@@ -84,6 +89,7 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
         equipment: draft.equipment.trim() || null,
         steps: draft.steps.split("\n").map((s) => s.trim()).filter(Boolean),
         video_paths: videoPath ? { front: videoPath } : {},
+        video_url: videoUrl || null,
       };
       const res = draft.id
         ? await supabase.from("exercises").update(row).eq("id", draft.id)
@@ -143,7 +149,7 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
                 <div className="flex-1">
                   <p className="font-medium">
                     {localizedName(e, locale)}
-                    {Object.keys(e.video_paths ?? {}).length > 0 && (
+                    {(Object.keys(e.video_paths ?? {}).length > 0 || !!e.video_url) && (
                       <span className="ml-2 rounded bg-soft px-1.5 py-0.5 text-xs text-muted">video</span>
                     )}
                   </p>
@@ -204,6 +210,7 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
               ))}
             </ol>
           </div>
+          <VideoPreview url={viewing.video_url} />
           <p className="text-xs text-muted">{t("lib.reviewNote")}</p>
           <button onClick={() => open(viewing, true)} className="self-start rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-white">
             {t("lib.copyEdit")}
@@ -234,6 +241,17 @@ export function Library({ coachId, exercises }: { coachId: string; exercises: Ex
             {t("lib.steps")}
             <textarea className={input} rows={4} value={draft.steps} onChange={(e) => setDraft({ ...draft, steps: e.target.value })} />
           </label>
+          <label className="text-xs font-medium text-muted">
+            {t("video.link")}
+            <input
+              className={input}
+              placeholder="https://youtu.be/… · https://customer-….cloudflarestream.com/…"
+              value={draft.video_url}
+              onChange={(e) => setDraft({ ...draft, video_url: e.target.value })}
+            />
+            <span className="mt-1 block font-normal">{t("video.linkHint")}</span>
+          </label>
+          <VideoPreview url={draft.video_url} />
           <label className="text-xs font-medium text-muted">
             {t("lib.video", { mb: MAX_VIDEO_MB })}
             <input type="file" accept="video/mp4,video/quicktime" className="mt-1 block text-sm"

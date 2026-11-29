@@ -520,4 +520,10 @@ export const en: Record<keyof typeof tr, string> = {
   "lib.view": "View",
   "lib.reviewNote": "The system library is general training information; adapt it to your client as needed.",
   "lib.count": "{n} exercises",
+  "video.link": "Video link (YouTube, Cloudflare Stream, Vimeo or MP4)",
+  "video.linkHint": "If a link is set, the app plays it; uploading a file is optional.",
+  "video.unsupported": "This link isn't supported. Use a YouTube, Vimeo, Cloudflare Stream, or an https MP4/M3U8 link.",
+  "video.preview": "Video preview",
+  "video.streamOk": "Stream (HLS) link recognized; it plays in the client app.",
+  "video.openExternal": "Open video",
 };

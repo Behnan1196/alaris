@@ -8,7 +8,7 @@ async function Content() {
   const { supabase, userId } = await requireCoach();
   const { data } = await supabase
     .from("exercises")
-    .select("id, owner_coach_id, key, category, name, name_i18n, muscles, secondary_muscles, equipment, steps, steps_i18n, benefits_i18n, video_paths")
+    .select("id, owner_coach_id, key, category, name, name_i18n, muscles, secondary_muscles, equipment, steps, steps_i18n, benefits_i18n, video_paths, video_url")
     .or(`owner_coach_id.is.null,owner_coach_id.eq.${userId}`)
     .order("name");
 

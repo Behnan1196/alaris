@@ -17,7 +17,7 @@ Cevaplanınca soruyu buradan kaldır, kararı `karar-gunlugu.md` dosyasına ve i
 
 ## İçerik
 
-22. Hazır hareket video seti: lisanslı kütüphane (ör. MuscleWiki, ExerciseDB; video hakları sözleşmeyle doğrulanmalı) mi, kendi çekimimiz (150–300 temel hareket, kısa iki açılı döngüler) mi, ikisi birden mi? Başka platformların (Everfit, Hubfit) videoları kullanılamaz. Döngüler kendi depomuzda; YouTube yalnızca uzun anlatım ve tanıtım için önerilir.
+22. Hazır hareket video seti (videolar artık bağlantıyla eklenebiliyor, 29 Kasım 2026; kaynak kararı açık): lisanslı kütüphane (ör. MuscleWiki, ExerciseDB; video hakları sözleşmeyle doğrulanmalı) mi, kendi çekimimiz (150–300 temel hareket, kısa iki açılı döngüler) mi, ikisi birden mi? Başka platformların (Everfit, Hubfit) videoları kullanılamaz. Döngüler kendi depomuzda; YouTube yalnızca uzun anlatım ve tanıtım için önerilir.
 23. Besin veritabanı kaynağı: USDA FoodData Central (kamu malı, İngilizce), TürKomp (ticari kullanım için TAGEM'den yazılı izin gerekir), barkod için Open Food Facts (ODbL, kaynak gösterilmeli).
 
 ## Tasarım

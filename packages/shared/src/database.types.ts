@@ -366,6 +366,7 @@ export type Database = {
           steps: string[]
           steps_i18n: Json
           video_paths: Json
+          video_url: string | null
         }
         Insert: {
           benefits_i18n?: Json
@@ -382,6 +383,7 @@ export type Database = {
           steps?: string[]
           steps_i18n?: Json
           video_paths?: Json
+          video_url?: string | null
         }
         Update: {
           benefits_i18n?: Json
@@ -398,6 +400,7 @@ export type Database = {
           steps?: string[]
           steps_i18n?: Json
           video_paths?: Json
+          video_url?: string | null
         }
         Relationships: [
           {
