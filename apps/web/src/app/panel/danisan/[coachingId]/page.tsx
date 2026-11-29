@@ -6,12 +6,13 @@ import { Suspense } from "react";
 import { DomainTag } from "@/components/domain-tag";
 import { Card, PageBody, PageHeader, Loading } from "@/components/ui";
 import { requireCoach } from "@/lib/coach";
-import { currentWeekDays, loadWeek, pct } from "@/lib/tracking";
+import { loadWeek, pct } from "@/lib/tracking";
 import { CommentForm } from "./comment-form";
 import { NoteForm } from "./note-form";
 import { Photos } from "./photos";
-import { ClientCalendar } from "./calendar";
-import { Progress, RecentLogs, ThisWeek } from "./sections";
+import { CalendarEditor } from "./calendar-editor";
+import { loadCalendar } from "./calendar-data";
+import { Progress, RecentLogs } from "./sections";
 
 function lastSevenDays(dayLabel: Intl.DateTimeFormat) {
   const out: { key: string; label: string }[] = [];
@@ -34,7 +35,7 @@ async function Content({
   const { t, locale } = await getT();
   const intl = intlLocale(locale);
   const sp = await searchParams;
-  const tab = typeof sp.tab === "string" ? sp.tab : "genel";
+  const tab = typeof sp.tab === "string" ? sp.tab : "takvim";
   const { supabase, userId } = await requireCoach();
 
   const { data: coaching } = await supabase
@@ -100,9 +101,8 @@ async function Content({
     .eq("client_id", coaching.client_id)
     .maybeSingle();
 
-  const tabHref = (k: string) => `/panel/danisan/${coaching.id}${k === "genel" ? "" : `?tab=${k}`}`;
+  const tabHref = (k: string) => `/panel/danisan/${coaching.id}${k === "takvim" ? "" : `?tab=${k}`}`;
   const tabs: [string, string][] = [
-    ["genel", t("web.tab.general")],
     ["takvim", t("cal.tab")],
     ["ilerleme", t("web.progress.title")],
     ["aliskanliklar", t("web.tab.habits")],
@@ -126,12 +126,6 @@ async function Content({
                 {t("web.profile.message")}
               </Link>
             )}
-            <Link
-              href={`/panel/danisan/${coaching.id}/program/${coaching.coaching_domains[0]?.domain_key ?? "fitness"}`}
-              className="flex h-10 items-center rounded-xl bg-ink px-4 text-sm font-medium text-white hover:bg-ink-2"
-            >
-              {t("web.profile.editProgram")}
-            </Link>
           </>
         }
       />
@@ -161,14 +155,20 @@ async function Content({
         ))}
       </nav>
 
+      {tab === "takvim" ? (
+        <CalendarEditor
+          {...await loadCalendar(supabase, {
+            coachingId: coaching.id,
+            clientId: coaching.client_id,
+            domains: coaching.coaching_domains.map((d) => d.domain_key as DomainKey),
+            day: typeof sp.gun === "string" ? sp.gun : undefined,
+            view: sp.gorunum === "ay" ? "month" : "week",
+            locale,
+          })}
+        />
+      ) : (
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <div className="flex min-w-0 flex-col gap-6">
-          {tab === "genel" && (
-            <>
-              <ThisWeek week={week} days={currentWeekDays()} />
-              <RecentLogs logs={(logs ?? []).slice(0, 8)} />
-            </>
-          )}
           {tab === "ilerleme" && (
             <>
               <Progress measurements={(measurements ?? []).map((m) => ({ ...m, value: Number(m.value) }))} />
@@ -244,16 +244,6 @@ async function Content({
             </Card>
           )}
           {tab === "kayitlar" && <RecentLogs logs={logs ?? []} />}
-          {tab === "takvim" && (
-            <ClientCalendar
-              supabase={supabase}
-              coachingId={coaching.id}
-              baseHref={`/panel/danisan/${coaching.id}?tab=takvim`}
-              month={typeof sp.ay === "string" ? sp.ay : undefined}
-              t={t}
-              intl={intl}
-            />
-          )}
         </div>
 
         <aside className="flex flex-col gap-6 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:self-start xl:overflow-y-auto">
@@ -267,7 +257,7 @@ async function Content({
                 const current = currentOrNextProgram(programs, domain_key) ?? programs.find((p) => p.status === "draft");
                 return (
                   <li key={domain_key}>
-                    <Link href={`/panel/danisan/${coaching.id}/program/${domain_key}`} className="flex items-start gap-2 rounded-xl p-2 hover:bg-soft">
+                    <Link href={`/panel/danisan/${coaching.id}`} className="flex items-start gap-2 rounded-xl p-2 hover:bg-soft">
                       <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: d?.color }} />
                       <span className="text-sm">
                         <span className="block font-medium">{current?.name ?? t("web.profile.noProgram", { domain: t(`domain.${domain_key as DomainKey}`) })}</span>
@@ -301,6 +291,7 @@ async function Content({
           </Card>
         </aside>
       </div>
+      )}
     </PageBody>
   );
 }

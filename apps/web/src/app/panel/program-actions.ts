@@ -1,6 +1,6 @@
 "use server";
 
-import type { Json, ProgramRepeat } from "@alaris/shared";
+import { materializeWeeks, type Json, type ProgramRepeat } from "@alaris/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/coach";
@@ -88,7 +88,7 @@ export type HabitInput = {
   id?: string;
   coaching_id: string;
   client_id: string;
-  program_id: string;
+  program_id: string | null;
   domain_key: string;
   title: string;
   frequency: "daily" | "weekdays" | "three_per_week";
@@ -289,20 +289,19 @@ export async function saveProgramAsTemplate(programId: string): Promise<Result &
  * Şablonu danışana atar: şablonun kopyası danışanın o alandaki taslağı olur (önceki taslak arşivlenir).
  * Koç taslağı isterse düzenler, sonra başlangıç tarihiyle gönderir.
  */
-export async function assignTemplate(templateId: string, coachingId: string): Promise<Result> {
-  const { supabase, userId } = await requireUser();
-  const { data: tpl, error } = await supabase.from("programs").select("domain_key").eq("id", templateId).eq("is_template", true).single();
-  if (error) return { error: error.message };
-  const arch = await supabase
+export async function assignTemplate(templateId: string, coachingId: string, startDate: string): Promise<Result> {
+  const { supabase } = await requireUser();
+  const { data: tpl, error } = await supabase
     .from("programs")
-    .update({ status: "archived" })
-    .eq("coaching_id", coachingId)
-    .eq("domain_key", tpl.domain_key)
-    .eq("status", "draft");
-  if (arch.error) return { error: arch.error.message };
-  const res = await cloneProgram(supabase, templateId, { coach_id: userId, coaching_id: coachingId, is_template: false });
-  if (res.error) return { error: res.error };
-  redirect(`${builderPath(coachingId, tpl.domain_key)}?p=${res.id}`);
+    .select("domain_key, name, weeks")
+    .eq("id", templateId)
+    .eq("is_template", true)
+    .single();
+  if (error) return { error: error.message };
+  const path = `/panel/danisan/${coachingId}`;
+  const res = await startProgram({ coachingId, domain: tpl.domain_key, name: tpl.name, weeks: tpl.weeks, startDate, templateId, path });
+  if (res.error) return res;
+  redirect(`${path}?gun=${startDate}`);
 }
 
 export async function createTemplateProgram(formData: FormData) {
@@ -350,5 +349,106 @@ export async function deleteTaskTemplate(id: string): Promise<Result> {
   const { error } = await supabase.from("task_templates").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/panel/sablonlar");
+  return { ok: true };
+}
+
+// --- Takvimden program yönetimi (29 Kasım 2026) -------------------------------------
+// Danışan programında taslak yok: değişiklik doğrudan danışana yansır. Her hafta açıkça yazılır.
+
+/** Danışan için yeni program başlatır (boş ya da şablondan). Aynı gün başlayan eski program biter. */
+export async function startProgram(input: {
+  coachingId: string;
+  domain: string;
+  name: string;
+  weeks: number;
+  startDate: string;
+  templateId?: string | null;
+  path: string;
+}): Promise<Result> {
+  const { supabase, userId } = await requireUser();
+  const { t } = await getT();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.startDate)) return { error: t("b.err.startDate") };
+  const weeks = Math.max(1, Math.min(52, Math.round(input.weeks) || 1));
+
+  let tasks: {
+    week_no: number;
+    day_of_week: number;
+    task_type_key: string;
+    title: string;
+    payload: Json;
+    options: Json;
+    client_note: string | null;
+    sort_order: number;
+  }[] = [];
+  if (input.templateId) {
+    const { data: tpl, error } = await supabase
+      .from("programs")
+      .select("domain_key, program_tasks(week_no, day_of_week, task_type_key, title, payload, options, client_note, sort_order)")
+      .eq("id", input.templateId)
+      .eq("is_template", true)
+      .single();
+    if (error) return { error: error.message };
+    if (tpl.domain_key !== input.domain) return { error: t("cal.err.domain") };
+    tasks = materializeWeeks(tpl.program_tasks, weeks);
+  }
+
+  const { data: created, error: insErr } = await supabase
+    .from("programs")
+    .insert({
+      coach_id: userId,
+      coaching_id: input.coachingId,
+      domain_key: input.domain,
+      name: input.name.trim() || t("tpl.untitled"),
+      weeks,
+      start_date: input.startDate,
+      repeat: "until_end",
+      status: "draft",
+    })
+    .select("id")
+    .single();
+  if (insErr) return { error: insErr.message };
+  if (tasks.length) {
+    const ins = await supabase.from("program_tasks").insert(tasks.map((x) => ({ ...x, program_id: created.id })));
+    if (ins.error) return { error: ins.error.message };
+  }
+  const same = await supabase
+    .from("programs")
+    .update({ status: "completed" })
+    .eq("coaching_id", input.coachingId)
+    .eq("domain_key", input.domain)
+    .eq("status", "active")
+    .eq("start_date", input.startDate);
+  if (same.error) return { error: same.error.message };
+  // Görevler yazıldıktan sonra aktif olur; danışana "yeni program" bildirimi bu güncellemeyle gider.
+  const act = await supabase.from("programs").update({ status: "active" }).eq("id", created.id);
+  if (act.error) return { error: act.error.message };
+  revalidatePath(input.path);
+  return { ok: true };
+}
+
+/** Görevi başka bir haftaya/güne taşır (takvimde sürükle-bırak). */
+export async function moveTaskTo(id: string, week: number, dayOfWeek: number): Promise<Result> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("program_tasks").update({ week_no: week, day_of_week: dayOfWeek }).eq("id", id);
+  if (error) return { error: error.message };
+  return { ok: true };
+}
+
+/**
+ * Programı bitirir. Başlamadıysa silinir; başladıysa bu haftanın sonunda biter (sonraki haftaların
+ * görevleri silinir, geçmiş kayıtlar kalır).
+ */
+export async function endProgram(programId: string, currentWeek: number | null, path: string): Promise<Result> {
+  const { supabase } = await requireUser();
+  if (!currentWeek) {
+    const { error } = await supabase.from("programs").delete().eq("id", programId);
+    if (error) return { error: error.message };
+  } else {
+    const del = await supabase.from("program_tasks").delete().eq("program_id", programId).gt("week_no", currentWeek);
+    if (del.error) return { error: del.error.message };
+    const { error } = await supabase.from("programs").update({ weeks: currentWeek }).eq("id", programId);
+    if (error) return { error: error.message };
+  }
+  revalidatePath(path);
   return { ok: true };
 }

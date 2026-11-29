@@ -120,7 +120,7 @@ async function Content() {
           key: `${c.id}:${domain_key}:none`,
           client,
           text: t("web.att.noProgram", { domain: name }),
-          href: `/panel/danisan/${c.id}/program/${domain_key}`,
+          href: `/panel/danisan/${c.id}`,
           action: programs.some((p) => p.status === "draft") ? t("web.att.openDraft") : t("nav.createProgram"),
           tone: "amber",
         });
@@ -137,7 +137,7 @@ async function Content() {
             key: `${c.id}:${domain_key}:ending`,
             client,
             text: left > 0 ? t("web.att.ending", { domain: name, n: left }) : t("web.att.ended", { domain: name }),
-            href: `/panel/danisan/${c.id}/program/${domain_key}`,
+            href: `/panel/danisan/${c.id}`,
             action: t("web.att.openProgram"),
             tone: "zinc",
           });

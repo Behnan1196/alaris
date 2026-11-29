@@ -71,3 +71,13 @@ Birden çok haftalık programın düzenlenmesi (hafta 1..12 arası geçiş, haft
 
 - (29 Kasım) Program sıralaması: bir alanda birden çok gönderilmiş program olabilir; bir günde geçerli olan, o güne kadar başlamış en son programdır (`programOn`). Başlangıcı ileride olan program "Planlandı" görünür, önceki program o güne kadar sürer. Aynı gün başlayan iki program olamaz; başlangıç bugün ya da geçmişse önceki programlar tamamlanır. Oluşturucuda taslak, aktif ve planlı programlar arasında geçiş var.
 - (29 Kasım) Danışan sayfasında **Takvim** sekmesi: ay görünümü, her günde görevler ve durumları (yapıldı, devam ediyor, yapılmadı, planlandı), alan rengiyle; planlı programlar ileri tarihlerde görünür.
+
+## Tek takvim (29 Kasım 2026) [KARAR]
+
+- Danışanın programı **danışan sayfasındaki takvimden** yönetilir; ayrı "Program oluşturucu" menüsü ve ayrı Takvim sekmesi kalktı. Sol menü: Genel bakış · Danışanlar · Şablonlar · Kütüphane · Mesajlar.
+- Danışan sayfası sekmeleri: Takvim (varsayılan) · İlerleme · Alışkanlıklar · Kayıtlar. Not ve diğer alanlar kartı Takvim dışındaki sekmelerde.
+- Takvim: hafta ve ay görünümü, gerçek tarihler. Görev kartında alan rengi ve durum (yapıldı / devam ediyor / yapılmadı). Bugün ve sonrası için "+ Görev" (alan birden çoksa alan başına), "Şablondan" ekleme, sürükle-bırak (yalnız aynı programın günlerine). Görev tıklanınca sağda düzenleme paneli.
+- Program şeritleri (görünen aralıktaki programlar): ad, tarih aralığı, hafta sayısı; tıklayınca ad/hafta sayısı, "Şablon olarak kaydet", "Bu hafta sonunda bitir" (başlamadıysa "Programı sil").
+- "+ Program başlat": alan, boş ya da şablondan, ad, başlangıç tarihi, hafta sayısı. Program hemen danışana yansır (taslak yok). Aynı gün başlayan eski program biter; önceki program yenisi başlayana kadar sürer.
+- Her hafta açıkça yazılır: "1. hafta şablon" ve tekrar seçenekleri yalnız program şablonlarında kalır; şablon atanınca boş haftalara 1. hafta kopyalanır (`materializeWeeks`).
+- Alışkanlıklar takvimin altındaki şeritte.

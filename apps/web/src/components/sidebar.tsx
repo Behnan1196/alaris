@@ -27,8 +27,7 @@ function Icon({ d }: { d: string }) {
 
 const NAV: { href: string; label: MessageKey; icon: string; match: (p: string) => boolean }[] = [
   { href: "/panel", label: "nav.overview", icon: I.home, match: (p) => p === "/panel" },
-  { href: "/panel/danisanlar", label: "nav.clients", icon: I.users, match: (p) => p.startsWith("/panel/danisan") && !p.includes("/program/") },
-  { href: "/panel/program", label: "nav.builder", icon: I.cal, match: (p) => p.startsWith("/panel/program") || p.includes("/program/") },
+  { href: "/panel/danisanlar", label: "nav.clients", icon: I.users, match: (p) => p.startsWith("/panel/danisan") },
   { href: "/panel/sablonlar", label: "nav.templates", icon: I.tpl, match: (p) => p.startsWith("/panel/sablonlar") },
   { href: "/panel/kutuphane", label: "nav.library", icon: I.lib, match: (p) => p.startsWith("/panel/kutuphane") },
   { href: "/panel/mesajlar", label: "nav.messages", icon: I.msg, match: (p) => p.startsWith("/panel/mesajlar") },

@@ -255,13 +255,21 @@ export interface MealProgress {
 }
 
 /**
- * Bir program haftasının bir günündeki görevler. Koç o haftayı ayrıca düzenlediyse
- * (o hafta numarasıyla görev varsa) o haftanın görevleri, yoksa 1. hafta şablonu kullanılır.
+ * Danışan programında bir haftanın bir günündeki görevler. Danışan programlarında her hafta açıkça
+ * yazılır (29 Kasım 2026); boş hafta boştur. Şablon haftası mantığı yalnız program şablonlarında
+ * (weekTasksWithFallback).
  */
 export function tasksForDay<T extends { week_no: number; day_of_week: number }>(tasks: T[], week: number, dayOfWeek: number) {
-  const ownWeek = tasks.some((t) => t.week_no === week);
-  const w = ownWeek ? week : 1;
-  return tasks.filter((t) => t.week_no === w && t.day_of_week === dayOfWeek);
+  return tasks.filter((t) => t.week_no === week && t.day_of_week === dayOfWeek);
+}
+
+/** Şablon programı danışana yazarken: kendi görevi olmayan haftalara 1. haftanın görevleri. */
+export function materializeWeeks<T extends { week_no: number }>(tasks: T[], weeks: number): T[] {
+  const own = new Set(tasks.map((t) => t.week_no));
+  const out = tasks.filter((t) => t.week_no <= weeks);
+  const first = tasks.filter((t) => t.week_no === 1);
+  for (let w = 2; w <= weeks; w++) if (!own.has(w)) out.push(...first.map((t) => ({ ...t, week_no: w })));
+  return out;
 }
 
 type ProgramLike = { status: string; start_date: string | null; domain_key: string };

@@ -51,7 +51,7 @@ type Task = {
   client_note: string | null;
 };
 
-type Habit = {
+export type Habit = {
   id: string;
   title: string;
   frequency: HabitFrequency;
@@ -71,7 +71,7 @@ type Program = {
   status: string;
 };
 
-type Draft = Omit<Task, "id"> & { id?: string };
+export type Draft = Omit<Task, "id"> & { id?: string };
 
 export type TaskTemplate = {
   id: string;
@@ -88,7 +88,7 @@ const TYPE_STYLE: Record<string, string> = {
   measure: "border-l-sky-600",
 };
 
-function taskMeta(tk: { task_type_key: string; payload: Json }, t: TFunction) {
+export function taskMeta(tk: { task_type_key: string; payload: Json }, t: TFunction) {
   const p = tk.payload as Record<string, unknown>;
   if (tk.task_type_key === "workout") {
     const w = p as unknown as WorkoutPayload;
@@ -108,7 +108,7 @@ function taskMeta(tk: { task_type_key: string; payload: Json }, t: TFunction) {
 }
 
 /** Varsayılan görev içeriğindeki metinleri (öğün adları, ölçüm zamanı) seçili dile çevirir. */
-function localizeDefaults(type: BuilderTaskType, payload: unknown, t: TFunction) {
+export function localizeDefaults(type: BuilderTaskType, payload: unknown, t: TFunction) {
   if (type === "meal") {
     const p = payload as MealPayload;
     const names = [t("default.breakfast"), t("default.lunch"), t("default.dinner")];
@@ -302,7 +302,7 @@ export function Builder({
         <AssignPanel
           options={assignTo}
           pending={pending}
-          onAssign={(cid) => run(() => assignTemplate(program.id, cid))}
+          onAssign={(cid, date) => run(() => assignTemplate(program.id, cid, date))}
         />
       )}
 
@@ -563,23 +563,25 @@ export function Builder({
   );
 }
 
-function AddMenu({
+export function AddMenu({
   types,
   templates,
   onPick,
   onTemplate,
+  label,
 }: {
   types: BuilderTaskType[];
   templates: TaskTemplate[];
   onPick: (type: BuilderTaskType) => void;
   onTemplate: (tpl: TaskTemplate) => void;
+  label?: string;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <div className="relative mt-auto">
       <button onClick={() => setOpen((v) => !v)} className="w-full rounded-md py-1 text-xs text-muted hover:bg-soft">
-        {t("b.addTask")}
+        {label ?? t("b.addTask")}
       </button>
       {open && (
         <div className="absolute z-10 mt-1 max-h-72 w-52 overflow-y-auto rounded-lg border border-line bg-white p-1 shadow-lg">
@@ -621,7 +623,7 @@ function AddMenu({
   );
 }
 
-function TaskPanel({
+export function TaskPanel({
   draft,
   exercises,
   pending,
@@ -749,7 +751,7 @@ function Preview({ draft, color }: { draft: Draft; color: string }) {
   );
 }
 
-function HabitPanel({
+export function HabitPanel({
   habit,
   pending,
   onClose,
@@ -881,10 +883,11 @@ function AssignPanel({
 }: {
   options: { id: string; name: string }[];
   pending: boolean;
-  onAssign: (coachingId: string) => void;
+  onAssign: (coachingId: string, startDate: string) => void;
 }) {
   const { t } = useI18n();
   const [cid, setCid] = useState(options[0]?.id ?? "");
+  const [startDate, setStartDate] = useState(today());
   return (
     <div className="flex flex-wrap items-end gap-4 rounded-xl border border-ink bg-white p-4">
       <p className="w-full text-sm">{t("tpl.assignInfo")}</p>
@@ -901,9 +904,12 @@ function AssignPanel({
               ))}
             </select>
           </Label>
+          <Label text={t("b.startDate")}>
+            <input className={`${inputCls} w-44`} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </Label>
           <button
             disabled={pending || !cid}
-            onClick={() => onAssign(cid)}
+            onClick={() => onAssign(cid, startDate)}
             className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             {t("tpl.assignShort")}
